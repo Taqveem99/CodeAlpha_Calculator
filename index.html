@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CalcPro — Advanced Calculator</title>
+
+    <!-- Custom SVG Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23EAB308'/%3E%3Cstop offset='100%25' stop-color='%23F97316'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='%230A0A0A' stroke='%23EAB308' stroke-width='3'/%3E%3Ctext x='50' y='40' font-family='monospace' font-size='28' font-weight='bold' fill='url(%23g)' text-anchor='middle'%3ECalc%3C/text%3E%3Ctext x='50' y='78' font-family='monospace' font-size='42' font-weight='bold' fill='url(%23g)' text-anchor='middle'%3E∑%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="Style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.2.1/math.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Manrope', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+        
+</head>
+<body>
+
+<!-- ===== LOADER ===== -->
+<div id="loader">
+    <div class="loader-symbols" id="loaderSymbols"></div>
+    <div class="loader-logo">Calc<span>Pro</span></div>
+    <div class="loader-ring">
+        <div class="loader-ring-outer"></div>
+        <div class="loader-ring-inner"></div>
+        <div class="loader-ring-icon">∑</div>
+    </div>
+    <div class="loader-bar-track">
+        <div class="loader-bar-fill" id="loaderBar"></div>
+    </div>
+    <div class="loader-percent" id="loaderPercent">0%</div>
+    <div class="loader-status" id="loaderStatus">Initializing</div>
+</div>
+
+<!-- Noise -->
+<div class="noise-overlay"></div>
+
+<!-- Animated BG -->
+<div class="bg-mesh">
+    <div class="bg-orb"></div>
+    <div class="bg-orb"></div>
+    <div class="bg-orb"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container">
+    <div class="toast glass" id="toast">
+        <span id="toastMsg"></span>
+    </div>
+</div>
+
+<!-- ===== MAIN ===== -->
+<main class="min-h-screen flex flex-col items-center justify-center p-4 relative z-10" style="min-height:100dvh">
+
+    <header class="mb-5 text-center calc-wrapper" id="header">
+        <div class="flex items-center justify-center gap-3 mb-1.5">
+            <h1 class="font-display text-xl font-bold tracking-tight" style="color:var(--text-primary)">
+                Calc<span style="background:linear-gradient(135deg,var(--brand),#F97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Pro</span>
+            </h1>
+            <button id="themeToggle" class="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110" style="background:var(--bg-btn);border:1px solid var(--border-color)" aria-label="Toggle theme">
+                <i class="fa-solid fa-moon text-xs" style="color:var(--text-secondary)" id="themeIcon"></i>
+            </button>
+        </div>
+        <p class="text-[0.65rem] font-light tracking-wider uppercase" style="color:var(--text-muted)">Advanced Scientific Calculator</p>
+    </header>
+
+    <div class="calc-container calc-wrapper" id="calculator">
+
+        <!-- Display -->
+        <div class="calc-display">
+            <div class="mode-pill" id="modePill"><i class="fa-solid fa-circle text-[4px]"></i> DEG</div>
+            <div class="mem-indicator">
+                <div class="mem-badge m-badge" id="memBadge">M</div>
+                <div class="mem-badge ans-badge" id="ansBadge">ANS</div>
+            </div>
+            <div class="calc-expression" id="expression"></div>
+            <div class="calc-result" id="result">0</div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="calc-tabs">
+            <button class="calc-tab active" data-tab="basic">Basic</button>
+            <button class="calc-tab" data-tab="scientific">Scientific</button>
+            <button class="calc-tab" data-tab="history">History</button>
+        </div>
+
+        <!-- BASIC PANEL -->
+        <div class="tab-panel" id="panel-basic">
+            <div class="btn-grid basic">
+                <button class="calc-btn clear" data-action="clear">AC</button>
+                <button class="calc-btn backspace" data-action="backspace" title="Delete last"><i class="fa-solid fa-delete-left"></i></button>
+                <button class="calc-btn op" data-action="percent">%</button>
+                <button class="calc-btn op" data-action="operator" data-val="÷">÷</button>
+
+                <button class="calc-btn" data-action="number" data-val="7">7</button>
+                <button class="calc-btn" data-action="number" data-val="8">8</button>
+                <button class="calc-btn" data-action="number" data-val="9">9</button>
+                <button class="calc-btn op" data-action="operator" data-val="×">×</button>
+
+                <button class="calc-btn" data-action="number" data-val="4">4</button>
+                <button class="calc-btn" data-action="number" data-val="5">5</button>
+                <button class="calc-btn" data-action="number" data-val="6">6</button>
+                <button class="calc-btn op" data-action="operator" data-val="-">−</button>
+
+                <button class="calc-btn" data-action="number" data-val="1">1</button>
+                <button class="calc-btn" data-action="number" data-val="2">2</button>
+                <button class="calc-btn" data-action="number" data-val="3">3</button>
+                <button class="calc-btn op" data-action="operator" data-val="+">+</button>
+
+                <button class="calc-btn ans-btn" data-action="ans" title="Insert last answer">ANS</button>
+                <button class="calc-btn" data-action="number" data-val="0">0</button>
+                <button class="calc-btn" data-action="decimal">.</button>
+                <button class="calc-btn equals" data-action="equals">=</button>
+            </div>
+        </div>
+
+        <!-- SCIENTIFIC PANEL -->
+        <div class="tab-panel" id="panel-scientific" style="display:none">
+            <div class="btn-grid sci-5" style="padding-bottom:0">
+                <button class="calc-btn fn" data-action="mc">MC</button>
+                <button class="calc-btn fn" data-action="mr">MR</button>
+                <button class="calc-btn fn" data-action="mplus">M+</button>
+                <button class="calc-btn fn" data-action="mminus">M−</button>
+                <button class="calc-btn fn" data-action="deg" id="degBtn" style="color:var(--brand);background:var(--brand-dim)">DEG</button>
+            </div>
+            <div class="btn-grid sci-5" style="padding-top:5px;padding-bottom:0">
+                <button class="calc-btn fn" data-action="func" data-val="sin(">sin</button>
+                <button class="calc-btn fn" data-action="func" data-val="cos(">cos</button>
+                <button class="calc-btn fn" data-action="func" data-val="tan(">tan</button>
+                <button class="calc-btn fn" data-action="func" data-val="log(">log</button>
+                <button class="calc-btn fn" data-action="func" data-val="ln(">ln</button>
+            </div>
+            <div class="btn-grid sci-5" style="padding-top:5px;padding-bottom:0">
+                <button class="calc-btn fn" data-action="func" data-val="asin(">sin⁻¹</button>
+                <button class="calc-btn fn" data-action="func" data-val="acos(">cos⁻¹</button>
+                <button class="calc-btn fn" data-action="func" data-val="atan(">tan⁻¹</button>
+                <button class="calc-btn fn" data-action="func" data-val="log2(">log₂</button>
+                <button class="calc-btn fn" data-action="func" data-val="sqrt(√">√</button>
+            </div>
+            <div class="btn-grid sci-5" style="padding-top:5px;padding-bottom:0">
+                <button class="calc-btn fn" data-action="func" data-val="cbrt(">∛</button>
+                <button class="calc-btn fn" data-action="square">x²</button>
+                <button class="calc-btn fn" data-action="cube">x³</button>
+                <button class="calc-btn fn" data-action="factorial">n!</button>
+                <button class="calc-btn fn" data-action="power">xʸ</button>
+            </div>
+            <div class="btn-grid sci-5" style="padding-top:5px">
+                <button class="calc-btn fn" data-action="constant" data-val="pi">π</button>
+                <button class="calc-btn fn" data-action="constant" data-val="e">e</button>
+                <button class="calc-btn fn" data-action="paren" data-val="(">(</button>
+                <button class="calc-btn fn" data-action="paren" data-val=")">)</button>
+                <button class="calc-btn fn" data-action="abs">|x|</button>
+            </div>
+            <div class="btn-grid basic" style="padding-top:6px">
+                <button class="calc-btn clear" data-action="clear">AC</button>
+                <button class="calc-btn backspace" data-action="backspace"><i class="fa-solid fa-delete-left"></i></button>
+                <button class="calc-btn op" data-action="percent">%</button>
+                <button class="calc-btn op" data-action="operator" data-val="÷">÷</button>
+
+                <button class="calc-btn" data-action="number" data-val="7">7</button>
+                <button class="calc-btn" data-action="number" data-val="8">8</button>
+                <button class="calc-btn" data-action="number" data-val="9">9</button>
+                <button class="calc-btn op" data-action="operator" data-val="×">×</button>
+
+                <button class="calc-btn" data-action="number" data-val="4">4</button>
+                <button class="calc-btn" data-action="number" data-val="5">5</button>
+                <button class="calc-btn" data-action="number" data-val="6">6</button>
+                <button class="calc-btn op" data-action="operator" data-val="-">−</button>
+
+                <button class="calc-btn" data-action="number" data-val="1">1</button>
+                <button class="calc-btn" data-action="number" data-val="2">2</button>
+                <button class="calc-btn" data-action="number" data-val="3">3</button>
+                <button class="calc-btn op" data-action="operator" data-val="+">+</button>
+
+                <button class="calc-btn ans-btn" data-action="ans">ANS</button>
+                <button class="calc-btn" data-action="number" data-val="0">0</button>
+                <button class="calc-btn" data-action="decimal">.</button>
+                <button class="calc-btn equals" data-action="equals">=</button>
+            </div>
+        </div>
+
+        <!-- HISTORY PANEL -->
+        <div class="history-panel" id="panel-history">
+            <div class="history-inner" id="historyList">
+                <div class="history-empty">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    No calculations yet
+                </div>
+            </div>
+        </div>
+
+        <div class="keyboard-hint">
+            <kbd>0-9</kbd> <kbd>+-*/</kbd> <kbd>Enter</kbd> <kbd>Esc</kbd> <kbd>←</kbd> <kbd>^</kbd> <kbd>A</kbd> for ANS
+        </div>
+    </div>
+
+    <footer class="mt-5 text-center calc-wrapper" id="footer">
+        <p class="text-[0.58rem] font-light" style="color:var(--text-muted);letter-spacing:0.06em">
+            Crafted by <span style="color:var(--brand);font-weight:700">Taqveem ulhaq</span> · Powered by Math.js
+        </p>
+    </footer>
+</main>
+
+<script src="./Script.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.12.0/math.min.js" integrity="sha512-+6Z7g1k5r8X3V4x2Y9FQ6G5J81Z5F6G5J8Z5F6G5J8Z5F6G5J8Z5F6G5J8Z5F6G5J8Z5F6G5J8Z5F6G5J8Z5F</script>
+</body>
+</html>
